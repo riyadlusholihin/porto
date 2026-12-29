@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="How to combine data from three to five services while keeping a slow third-party API off the critical path and limiting CPU and memory use."
+    />
+    <meta property="og:title" content="One response, five services, under one second" />
+    <meta
+      property="og:description"
+      content="How to combine data from three to five services while keeping a slow third-party API off the critical path and limiting CPU and memory use."
+    />
+    <link rel="icon" href="../1745229073261.jpg" type="image/jpeg" />
+    <title>One response, five services, under one second · Riyadlusholihin</title>
+    <link rel="stylesheet" href="../style.css" />
+    <script src="../theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="mast">
+      <div class="shell bar">
+        <a class="brand" href="../index.html">
+          <img src="../1745229073261.jpg" width="36" height="36" alt="" />
+          Riyadlusholihin
+        </a>
+        <nav aria-label="Primary">
+          <a href="../index.html#projects">Case studies</a>
+          <a href="../index.html#notes">Notes</a>
+          <a href="../index.html#stack">Stack</a>
+        </nav>
+        <button
+          type="button"
+          class="theme-button"
+          id="theme-toggle"
+          aria-label="Dark mode"
+          aria-pressed="false"
+          hidden
+        >
+          <span aria-hidden="true" class="sun">☀</span>
+          <span aria-hidden="true" class="moon">☾</span>
+        </button>
+      </div>
+    </header>
+    <main class="shell" id="main">
+      <article class="document">
+        <a class="back mono" href="../index.html#notes">← Engineering notes</a>
+        <header>
+          <p class="eyebrow">API performance</p>
+          <h1>One response, five services, under one second</h1>
+          <p class="lead">
+            How to combine data from three to five services while keeping a slow third-party API off the
+            critical path and limiting CPU and memory use.
+          </p>
+        </header>
+        <div class="prose">
+          <h2 id="decide-what-the-screen-needs">Decide what the screen needs</h2>
+          <p>
+            Imagine opening a mobile account dashboard. Three internal services supply your profile, plan, and
+            remaining data. A fourth lists recent activity. A fifth, run by a partner, returns reward offers.
+            Should a slow rewards API delay your balance?
+          </p>
+          <p>
+            For this screen, the first three results are required. Activity and rewards can arrive later. That
+            decision determines how long the API needs to wait.
+          </p>
+          <h2 id="give-the-whole-request-one-deadline">Give the whole request one deadline</h2>
+          <p>
+            Set a target of
+            <strong>under one second from gateway arrival to response completion</strong>. The following numbers are an example budget to validate under load.
+          </p>
+          <ul>
+            <li>
+              <strong>By 100 ms</strong>, authenticate the caller and resolve the account ID.
+            </li>
+            <li>
+              <strong>By 750 ms</strong>, finish the required reads. Start independent calls together as soon as the ID is available.
+            </li>
+            <li>
+              <strong>By 900 ms</strong>, merge the results, serialize the response, and hand it back to the gateway. Leave 100 ms for
+              gateway overhead and scheduling delays.
+            </li>
+          </ul>
+          <p>
+            Pass the absolute deadline to each operation, including time spent waiting for a connection. If
+            authentication takes 180 ms, the reads have 570 ms left. Cancel outstanding work when a required
+            read fails or the caller disconnects.
+          </p>
+          <p>
+            Suppose the three reads take 120, 210, and 350 ms. Sequential calls take 680 ms, exceeding the 650
+            ms read budget. Running them concurrently takes roughly 350 ms plus coordination overhead,
+            provided they have independent inputs and available connections.
+          </p>
+          <h2 id="keep-the-partner-off-the-critical-path">Keep the partner off the critical path</h2>
+          <p>
+            Read rewards from a bounded cache keyed by account and offer eligibility. Include an update
+            timestamp. A background worker can refresh a popular entry once for all concurrent readers. Cap
+            the refresh queue and skip redundant work when it fills.
+          </p>
+          <p>
+            If no usable snapshot exists, mark rewards as unavailable so the app can fetch them later. For
+            activity, include the result if it is ready when the required reads finish. Otherwise cancel the
+            call. Never substitute zero for a missing balance.
+          </p>
+          <p>
+            If a partner must confirm live eligibility before a purchase, the contract changes. Give that call
+            the remaining budget and return a clear unavailable result on timeout. A deadline limits waiting.
+            It cannot guarantee a successful response from a third party.
+          </p>
+          <h2 id="bound-cpu-and-memory-across-requests">Bound CPU and memory across requests</h2>
+          <p>
+            At 200 simultaneous dashboard requests, five calls each could create 1,000 outbound operations. A
+            limit of five per request still permits that burst.
+          </p>
+          <ul>
+            <li>
+              <strong>Limit concurrency per dependency.</strong>
+              Share connection pools across requests. Give partner traffic its own small pool and cap the
+              number of callers waiting for a slot. Reject excess work early when the deadline is out of
+              reach.
+            </li>
+            <li>
+              <strong>Reduce the bytes in flight.</strong>
+              Request only the displayed fields, limit activity to the latest five items, and cap decoded
+              response sizes. Decode directly into small typed structures and serialize the combined response
+              once.
+            </li>
+            <li>
+              <strong>Avoid repeated work.</strong>
+              Reuse HTTP clients, combine identical cache refreshes, and avoid automatic retries on the
+              synchronous path when there is too little time left for another attempt.
+            </li>
+          </ul>
+          <h2 id="verify-the-trade-offs-under-load">Verify the trade-offs under load</h2>
+          <p>
+            Run the same traffic profile with warm caches, cold caches, and a partner that takes two seconds
+            to respond. Measure gateway p95 and p99 latency, the share of responses exceeding one second,
+            required-data failures, and missing optional sections. A fast error can make latency look better
+            while the screen becomes less useful.
+          </p>
+          <p>
+            Compare CPU time and allocated bytes per successful request at equal throughput. Track peak
+            memory, queue depth, and active calls after the burst ends. If they keep growing while the partner
+            is slow, check for abandoned work and unbounded queues before raising concurrency.
+          </p>
+        </div>
+      </article>
+    </main>
+    <footer class="footer">
+      <div class="shell">
+        <h2>Let’s talk systems.</h2>
+        <p>Get in touch about a backend role or an architecture decision your team is working through.</p>
+        <a class="read" href="https://www.linkedin.com/in/riyadlusholihin/">Contact Riyadlusholihin ↗</a>
+        <div class="footline">
+          <small>© 2026 Riyadlusholihin</small>
+          <nav aria-label="Footer">
+            <a href="../index.html#projects">Case studies</a>
+            <a href="../index.html#notes">Engineering notes</a>
+            <a href="../resume.pdf">Resume</a>
+          </nav>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

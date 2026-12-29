@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="A database constraint settles concurrent requests. A stable payment reference resolves the harder case of an unknown gateway outcome."
+    />
+    <meta property="og:title" content="Making payment retries safe" />
+    <meta
+      property="og:description"
+      content="A database constraint settles concurrent requests. A stable payment reference resolves the harder case of an unknown gateway outcome."
+    />
+    <link rel="icon" href="../1745229073261.jpg" type="image/jpeg" />
+    <title>Making payment retries safe · Riyadlusholihin</title>
+    <link rel="stylesheet" href="../style.css" />
+    <script src="../theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="mast">
+      <div class="shell bar">
+        <a class="brand" href="../index.html">
+          <img src="../1745229073261.jpg" width="36" height="36" alt="" />
+          Riyadlusholihin
+        </a>
+        <nav aria-label="Primary">
+          <a href="../index.html#projects">Case studies</a>
+          <a href="../index.html#notes">Notes</a>
+          <a href="../index.html#stack">Stack</a>
+        </nav>
+        <button
+          type="button"
+          class="theme-button"
+          id="theme-toggle"
+          aria-label="Dark mode"
+          aria-pressed="false"
+          hidden
+        >
+          <span aria-hidden="true" class="sun">☀</span>
+          <span aria-hidden="true" class="moon">☾</span>
+        </button>
+      </div>
+    </header>
+    <main class="shell" id="main">
+      <article class="document">
+        <a class="back mono" href="../index.html#notes">← Engineering notes</a>
+        <header>
+          <p class="eyebrow">Financial APIs</p>
+          <h1>Making payment retries safe</h1>
+          <p class="lead">
+            A database constraint settles concurrent requests. A stable payment reference resolves the harder
+            case of an unknown gateway outcome.
+          </p>
+        </header>
+        <div class="prose">
+          <h2 id="start-with-the-ambiguous-timeout">Start with the ambiguous timeout</h2>
+          <p>
+            A customer submits an invoice payment. The connection closes before the app receives a response.
+            From the client’s perspective, a lost response is indistinguishable from a lost request. A safe
+            retry needs an identity that survives both.
+          </p>
+          <p>
+            Generate the key once per payment intention. Scope it to the merchant and the operation. Store a
+            fingerprint of canonical fields such as invoice ID, currency, and amount in minor units. Reusing a
+            key with a different amount should return a conflict.
+          </p>
+          <h2 id="let-the-database-decide-who-won">Let the database decide who won</h2>
+          <p>
+            A read followed by an unconditional insert leaves time for two workers to see an empty result. Put
+            a unique constraint on the operation identity. Insert the payment and its dispatch intent in one
+            transaction. On conflict, read the committed record and compare its fingerprint. A worker seeing a
+            pending payment returns the same payment ID and a status URL.
+          </p>
+          <h2 id="keep-a-network-timeout-out-of-the-ledger">Keep a network timeout out of the ledger</h2>
+          <p>
+            Commit before the outbound call. The dispatcher uses the same provider idempotency key or
+            reference on every attempt. If a provider lacks idempotent submission, an ambiguous timeout needs
+            a status lookup or manual reconciliation before resubmission. A local unique constraint alone
+            cannot deduplicate an external charge.
+          </p>
+          <h2 id="replay-a-result-then-test-the-boundaries">Replay a result, then test the boundaries</h2>
+          <p>
+            Return the stored receipt for a settled payment. Acknowledge a webhook after durable intake and
+            apply each posting and its completion marker in one database transaction. Retain keys for at least
+            the documented retry and reconciliation window.
+          </p>
+          <p>
+            Test a simultaneous double submit, a process crash after provider acceptance, a duplicated
+            callback, and a callback arriving before the synchronous response. Each scenario should yield one
+            payment identity and one balanced journal.
+          </p>
+        </div>
+      </article>
+    </main>
+    <footer class="footer">
+      <div class="shell">
+        <h2>Let’s talk systems.</h2>
+        <p>Get in touch about a backend role or an architecture decision your team is working through.</p>
+        <a class="read" href="https://www.linkedin.com/in/riyadlusholihin/">Contact Riyadlusholihin ↗</a>
+        <div class="footline">
+          <small>© 2026 Riyadlusholihin</small>
+          <nav aria-label="Footer">
+            <a href="../index.html#projects">Case studies</a>
+            <a href="../index.html#notes">Engineering notes</a>
+            <a href="../resume.pdf">Resume</a>
+          </nav>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

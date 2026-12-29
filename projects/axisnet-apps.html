@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Absorbing promotional traffic with layered caching, rate limits, and asynchronous work while protecting legacy telco services."
+    />
+    <meta property="og:title" content="AXISnet Apps" />
+    <meta
+      property="og:description"
+      content="Absorbing promotional traffic with layered caching, rate limits, and asynchronous work while protecting legacy telco services."
+    />
+    <link rel="icon" href="../1745229073261.jpg" type="image/jpeg" />
+    <title>AXISnet Apps · Riyadlusholihin</title>
+    <link rel="stylesheet" href="../style.css" />
+    <script src="../theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="mast">
+      <div class="shell bar">
+        <a class="brand" href="../index.html">
+          <img src="../1745229073261.jpg" width="36" height="36" alt="" />
+          Riyadlusholihin
+        </a>
+        <nav aria-label="Primary">
+          <a href="../index.html#projects">Case studies</a>
+          <a href="../index.html#notes">Notes</a>
+          <a href="../index.html#stack">Stack</a>
+        </nav>
+        <button
+          type="button"
+          class="theme-button"
+          id="theme-toggle"
+          aria-label="Dark mode"
+          aria-pressed="false"
+          hidden
+        >
+          <span aria-hidden="true" class="sun">☀</span>
+          <span aria-hidden="true" class="moon">☾</span>
+        </button>
+      </div>
+    </header>
+    <main class="shell" id="main">
+      <article class="document">
+        <a class="back mono" href="../index.html#projects">← Case studies</a>
+        <header>
+          <p class="eyebrow">
+            Backend Engineer · High-concurrency consumer telco ecosystem · approximately 8 million monthly
+            active users
+          </p>
+          <h1>AXISnet Apps</h1>
+          <p class="lead">
+            Absorbing promotional traffic with layered caching, rate limits, and asynchronous work while
+            protecting legacy telco services.
+          </p>
+        </header>
+        <div class="prose">
+          <h2 id="context">Context</h2>
+          <p>
+            At Klik Digital Sinergi and XLSmart, I worked on APIs and integrations behind AXISnet’s Android
+            and iOS apps. A promotion can bring many customers to the same offer at once. Monthly active users
+            describe the product’s reach; the peak request rate requires a separate measurement.
+          </p>
+          <h2 id="architectural-challenge">Architectural challenge</h2>
+          <p>
+            A fast gateway can admit more work than a legacy dependency can finish. As deadlines expire,
+            retries compete with fresh requests for the same connections. The following reference design
+            explains the engineering trade-offs while omitting internal topology, customer identifiers, and
+            capacity limits.
+          </p>
+          <h2 id="technical-approach">Technical approach</h2>
+          <ul>
+            <li>
+              <strong>Bound admission.</strong>
+              Apply per-client limits at the gateway and cap concurrent calls to the core. Size the connection
+              pool against downstream capacity across all replicas. A short checkout deadline keeps callers
+              from forming an invisible second queue.
+            </li>
+            <li>
+              <strong>Separate cache tiers.</strong>
+              Keep small, public promotion metadata in a short-lived process cache. Share hot records through
+              Redis. Scope personalized entries to the authenticated customer, and bypass stale values for
+              balance changes and purchases.
+            </li>
+            <li>
+              <strong>Isolate failures.</strong>
+              Open a circuit after sustained dependency failures. Permit a small number of half-open probes
+              before restoring traffic. Serve a recent catalog snapshot when the operation permits it.
+            </li>
+            <li>
+              <strong>Defer eligible work.</strong>
+              Acknowledge an asynchronous operation only after durable enqueue. Workers use operation IDs,
+              bounded retries, and a concurrency limit so recovery does not flood the core.
+            </li>
+          </ul>
+          <figure class="architecture">
+            <figcaption>Promotion traffic and the legacy core</figcaption>
+            <div
+              class="diagram-scroll"
+              tabindex="0"
+              role="region"
+              aria-label="Promotion traffic and the legacy core"
+            >
+              <img src="../diagrams/axisnet-apps-1.svg" alt="Promotion traffic and the legacy core" />
+            </div>
+            <p>
+              The gateway applies an admission limit. A cache hit returns immediately. Eligible misses enter a
+              worker queue. Operations requiring a fresh synchronous answer use a bounded connection pool.
+            </p>
+            <details>
+              <summary>Mermaid source</summary>
+              <pre>
+flowchart TD
+Client[Mobile app] --&gt; GW[API gateway]
+GW --&gt; RL[Rate limiter]
+RL --&gt; Cache[Local cache / Redis]
+Cache --&gt;|Hit| Response[Response]
+Cache --&gt;|Deferred work| Queue[Durable queue]
+Queue --&gt; Worker[Worker pool]
+Cache --&gt;|Fresh synchronous read| Guard[Circuit breaker and connection pool]
+Worker --&gt; Guard
+Guard --&gt; Core[Legacy telco core]</pre>
+            </details>
+          </figure>
+          <h2 id="measurable-impact">Measurable impact</h2>
+          <p>Reporting template for an approved promotional window:</p>
+          <ul>
+            <li>
+              <strong>Latency:</strong>
+              [X]% reduction in p95 response time against a comparable event. Hold endpoint mix and offered
+              load constant.
+            </li>
+            <li>
+              <strong>Availability:</strong>
+              99.9X% successful eligible requests during the peak window. Count dependency timeouts and report
+              admission rejections separately.
+            </li>
+            <li>
+              <strong>Core protection:</strong>
+              compare peak in-flight requests, oldest queued-job age, and time to drain after the event.
+            </li>
+          </ul>
+          <p>The figures above are placeholders pending approved production measurements.</p>
+        </div>
+      </article>
+    </main>
+    <footer class="footer">
+      <div class="shell">
+        <h2>Let’s talk systems.</h2>
+        <p>Get in touch about a backend role or an architecture decision your team is working through.</p>
+        <a class="read" href="https://www.linkedin.com/in/riyadlusholihin/">Contact Riyadlusholihin ↗</a>
+        <div class="footline">
+          <small>© 2026 Riyadlusholihin</small>
+          <nav aria-label="Footer">
+            <a href="../index.html#projects">Case studies</a>
+            <a href="../index.html#notes">Engineering notes</a>
+            <a href="../resume.pdf">Resume</a>
+          </nav>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

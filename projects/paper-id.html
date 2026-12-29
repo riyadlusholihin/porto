@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Keeping invoice payments consistent across gateway retries, duplicate callbacks, and reconciliation jobs."
+    />
+    <meta property="og:title" content="Paper.id" />
+    <meta
+      property="og:description"
+      content="Keeping invoice payments consistent across gateway retries, duplicate callbacks, and reconciliation jobs."
+    />
+    <link rel="icon" href="../1745229073261.jpg" type="image/jpeg" />
+    <title>Paper.id · Riyadlusholihin</title>
+    <link rel="stylesheet" href="../style.css" />
+    <script src="../theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="mast">
+      <div class="shell bar">
+        <a class="brand" href="../index.html">
+          <img src="../1745229073261.jpg" width="36" height="36" alt="" />
+          Riyadlusholihin
+        </a>
+        <nav aria-label="Primary">
+          <a href="../index.html#projects">Case studies</a>
+          <a href="../index.html#notes">Notes</a>
+          <a href="../index.html#stack">Stack</a>
+        </nav>
+        <button
+          type="button"
+          class="theme-button"
+          id="theme-toggle"
+          aria-label="Dark mode"
+          aria-pressed="false"
+          hidden
+        >
+          <span aria-hidden="true" class="sun">☀</span>
+          <span aria-hidden="true" class="moon">☾</span>
+        </button>
+      </div>
+    </header>
+    <main class="shell" id="main">
+      <article class="document">
+        <a class="back mono" href="../index.html#projects">← Case studies</a>
+        <header>
+          <p class="eyebrow">Backend Engineer · B2B invoicing and digital payment infrastructure</p>
+          <h1>Paper.id</h1>
+          <p class="lead">
+            Keeping invoice payments consistent across gateway retries, duplicate callbacks, and
+            reconciliation jobs.
+          </p>
+        </header>
+        <div class="prose">
+          <h2 id="context">Context</h2>
+          <p>
+            At Paper.id, I developed and tested APIs for web and mobile clients and worked with RabbitMQ for
+            asynchronous processing. This NDA-safe reference architecture illustrates how an invoicing
+            platform can handle payments across multiple gateways.
+          </p>
+          <h2 id="architectural-challenge">Architectural challenge</h2>
+          <p>
+            A gateway can accept a payment while its response is lost. A retry and a delayed webhook may then
+            describe the same movement of money. Treating every delivery as a new instruction can post two
+            entries for one payment.
+          </p>
+          <h2 id="technical-approach">Technical approach</h2>
+          <ol>
+            <li>
+              <strong>Reserve the operation.</strong>
+              Scope an idempotency key to the merchant and operation type. A database uniqueness constraint
+              arbitrates competing requests. Compare a normalized payload fingerprint before replaying the
+              existing result.
+            </li>
+            <li>
+              <strong>Keep locks short.</strong>
+              In one local transaction, claim the payment and persist a dispatch record. Commit before calling
+              the provider. Reuse a stable provider reference on retries, and query its status after ambiguous
+              timeouts.
+            </li>
+            <li>
+              <strong>Reconcile durably.</strong>
+              Accept authenticated webhooks into a durable inbox and deduplicate provider event IDs. Under a
+              row lock, validate the state transition, post balanced entries, and mark the event handled in
+              the same transaction.
+            </li>
+            <li>
+              <strong>Recover selectively.</strong>
+              Retry transient failures with capped exponential backoff and jitter. Send exhausted deliveries
+              to a dead-letter queue (DLQ) for inspection and controlled replay. Carry a trace ID across the
+              inbox, worker, and gateway calls.
+            </li>
+          </ol>
+          <figure class="architecture">
+            <figcaption>Submitting a payment</figcaption>
+            <div class="diagram-scroll" tabindex="0" role="region" aria-label="Submitting a payment">
+              <img src="../diagrams/paper-id-1.svg" alt="Submitting a payment" />
+            </div>
+            <p>
+              A repeated request returns the saved payment status if the details match. For a new request, the
+              API saves the payment and its dispatch record together before a worker contacts the gateway.
+            </p>
+            <details>
+              <summary>Mermaid source</summary>
+              <pre>
+flowchart TD
+Request[Payment request] --&gt; Key{Idempotency key already used?}
+Key --&gt;|Yes| Match{Same payment details?}
+Match --&gt;|Yes| Replay[Return saved payment status]
+Match --&gt;|No| Conflict[Reject conflicting request]
+Key --&gt;|No| Commit[Commit payment and dispatch record]
+Commit --&gt; Accepted[Return payment ID to client]
+Commit --&gt; Gateway[Worker submits payment to gateway]</pre>
+            </details>
+          </figure>
+          <figure class="architecture">
+            <figcaption>Processing a payment webhook</figcaption>
+            <div class="diagram-scroll" tabindex="0" role="region" aria-label="Processing a payment webhook">
+              <img src="../diagrams/paper-id-2.svg" alt="Processing a payment webhook" />
+            </div>
+            <p>
+              The gateway receives an acknowledgment after the event is saved. If the ledger update fails
+              repeatedly, the event goes to a dead-letter queue for review.
+            </p>
+            <details>
+              <summary>Mermaid source</summary>
+              <pre>
+flowchart TD
+Webhook[Authenticated gateway webhook] --&gt; Inbox[Save event once in inbox]
+Inbox --&gt; Ack[Acknowledge receipt to gateway]
+Inbox --&gt; Worker[Worker locks payment and applies event once]
+Worker --&gt; Outcome{Ledger update outcome?}
+Outcome --&gt;|Success| Done[Mark event handled in the same commit]
+Outcome --&gt;|Temporary failure| Budget{Retries remaining?}
+Budget --&gt;|Yes| Delay[Wait before retry]
+Delay --&gt; Worker
+Budget --&gt;|No| Review[Dead-letter queue for review]</pre>
+            </details>
+          </figure>
+          <h2 id="measurable-impact">Measurable impact</h2>
+          <p>Use an approved reporting period to complete these measures:</p>
+          <ul>
+            <li>
+              <strong>Reconciliation speed:</strong>
+              [X]% faster reconciliation, measured from gateway confirmation to a matched ledger entry at p95.
+            </li>
+            <li>
+              <strong>Duplicate anomalies:</strong>
+              target near-zero duplicate transaction anomalies. Report duplicate journal postings per settled
+              payment separately from duplicate webhook deliveries.
+            </li>
+            <li>
+              <strong>Operational recovery:</strong>
+              record oldest unresolved event age and the proportion of DLQ replays that reconcile
+              successfully.
+            </li>
+          </ul>
+          <p>
+            These are reporting templates and design targets; production measurements require verification.
+          </p>
+        </div>
+      </article>
+    </main>
+    <footer class="footer">
+      <div class="shell">
+        <h2>Let’s talk systems.</h2>
+        <p>Get in touch about a backend role or an architecture decision your team is working through.</p>
+        <a class="read" href="https://www.linkedin.com/in/riyadlusholihin/">Contact Riyadlusholihin ↗</a>
+        <div class="footline">
+          <small>© 2026 Riyadlusholihin</small>
+          <nav aria-label="Footer">
+            <a href="../index.html#projects">Case studies</a>
+            <a href="../index.html#notes">Engineering notes</a>
+            <a href="../resume.pdf">Resume</a>
+          </nav>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

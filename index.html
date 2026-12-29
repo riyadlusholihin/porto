@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Backend engineering portfolio covering AXISnet, payment infrastructure, and technical notes."
+    />
+    <meta property="og:title" content="Backend Software Engineer" />
+    <meta
+      property="og:description"
+      content="Backend engineering portfolio covering AXISnet, payment infrastructure, and technical notes."
+    />
+    <link rel="icon" href="1745229073261.jpg" type="image/jpeg" />
+    <title>Backend Software Engineer · Riyadlusholihin</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="mast">
+      <div class="shell bar">
+        <a class="brand" href="index.html">
+          <img src="1745229073261.jpg" width="36" height="36" alt="" />
+          Riyadlusholihin
+        </a>
+        <nav aria-label="Primary">
+          <a href="#projects">Case studies</a>
+          <a href="#notes">Notes</a>
+          <a href="#stack">Stack</a>
+        </nav>
+        <button
+          type="button"
+          class="theme-button"
+          id="theme-toggle"
+          aria-label="Dark mode"
+          aria-pressed="false"
+          hidden
+        >
+          <span aria-hidden="true" class="sun">☀</span>
+          <span aria-hidden="true" class="moon">☾</span>
+        </button>
+      </div>
+    </header>
+    <main class="shell" id="main">
+      <section class="hero">
+        <div>
+          <p class="availability">
+            <i aria-hidden="true"></i>
+            Available for Backend / Distributed Systems Roles
+          </p>
+          <h1>
+            Riyadlusholihin
+            <span class="sr-only">—</span>
+            <span class="role">Backend Software Engineer</span>
+          </h1>
+          <p class="lead">
+            Designing resilient, high-throughput backend architectures and reliable financial systems.
+            Experienced in scaling consumer telco platforms and B2B payment infrastructures.
+          </p>
+          <div class="actions">
+            <a class="primary" href="#projects">View Case Studies ↓</a>
+            <a class="secondary" href="resume.pdf" download>Download Resume ↓</a>
+          </div>
+          <div class="social">
+            <a href="https://www.linkedin.com/in/riyadlusholihin/" aria-label="LinkedIn" title="LinkedIn">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M3 8h4v13H3z M5 2a2.2 2.2 0 1 0 0 4.4A2.2 2.2 0 0 0 5 2ZM10 8h3.8v1.8c.8-1.4 2.2-2.1 3.7-2.1 3 0 4.5 1.9 4.5 5.3v8h-4v-7.3c0-1.8-.6-2.7-2-2.7-1.4 0-2.1 1-2.1 2.7V21H10z"
+                ></path>
+              </svg>
+              LinkedIn
+            </a>
+          </div>
+        </div>
+        <figure class="portrait">
+          <img src="1745229073261.jpg" alt="Riyadlusholihin" width="400" height="400" fetchpriority="high" />
+          <figcaption>Based in Jakarta, Indonesia</figcaption>
+        </figure>
+      </section>
+      <section class="section" id="projects">
+        <h2>Production experience</h2>
+        <p class="section-intro">NDA-safe case studies in consumer telecom and B2B payments.</p>
+        <div class="project-grid">
+          <article class="card project">
+            <p class="eyebrow">Backend Engineer</p>
+            <h3><a href="projects/axisnet-apps.html">AXISnet Apps</a></h3>
+            <p class="scale">
+              High-concurrency consumer telco ecosystem · approximately 8 million monthly active users
+            </p>
+            <p>
+              Absorbing promotional traffic with layered caching, rate limits, and asynchronous work while
+              protecting legacy telco services.
+            </p>
+            <ul class="chips">
+              <li>Go</li>
+              <li>gRPC</li>
+              <li>Redis</li>
+              <li>Solace</li>
+              <li>MongoDB</li>
+              <li>DocumentDB</li>
+            </ul>
+            <a class="read" href="projects/axisnet-apps.html" aria-label="Read case study: AXISnet Apps">
+              Read case study →
+            </a>
+          </article>
+          <article class="card project">
+            <p class="eyebrow">Backend Engineer</p>
+            <h3><a href="projects/paper-id.html">Paper.id</a></h3>
+            <p class="scale">B2B invoicing and digital payment infrastructure</p>
+            <p>
+              Keeping invoice payments consistent across gateway retries, duplicate callbacks, and
+              reconciliation jobs.
+            </p>
+            <ul class="chips">
+              <li>Go</li>
+              <li>RabbitMQ</li>
+              <li>NoSQL</li>
+              <li>SQL</li>
+              <li>JavaScript</li>
+              <li>Laravel</li>
+            </ul>
+            <a class="read" href="projects/paper-id.html" aria-label="Read case study: Paper.id">
+              Read case study →
+            </a>
+          </article>
+        </div>
+      </section>
+      <section class="section" id="notes">
+        <h2>Engineering notes</h2>
+        <div class="note-list">
+          <article>
+            <span class="eyebrow">Redis</span>
+            <div>
+              <h3>
+                <a href="notes/coalescing-quota-requests-with-redis.html">Two APIs, one quota lookup →</a>
+              </h3>
+              <p>
+                When two endpoints need the same subscriber’s remaining data at the same time, Redis lets them
+                share one call to the quota provider.
+              </p>
+            </div>
+          </article>
+          <article>
+            <span class="eyebrow">API performance</span>
+            <div>
+              <h3>
+                <a href="notes/aggregating-services-under-one-second.html">
+                  One response, five services, under one second →
+                </a>
+              </h3>
+              <p>
+                How to combine data from three to five services while keeping a slow third-party API off the
+                critical path and limiting CPU and memory use.
+              </p>
+            </div>
+          </article>
+          <article>
+            <span class="eyebrow">Financial APIs</span>
+            <div>
+              <h3><a href="notes/idempotency-in-financial-apis.html">Making payment retries safe →</a></h3>
+              <p>
+                A database constraint settles concurrent requests. A stable payment reference resolves the
+                harder case of an unknown gateway outcome.
+              </p>
+            </div>
+          </article>
+          <article>
+            <span class="eyebrow">Reliability</span>
+            <div>
+              <h3>
+                <a href="notes/caching-strategies-for-traffic-spikes.html">
+                  Keeping a hot cache key from overwhelming the origin →
+                </a>
+              </h3>
+              <p>
+                A cache hit is cheap. The hard part is controlling how many requests rebuild the same entry
+                when it expires.
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section id="stack" class="section">
+        <h2>Core engineering stack</h2>
+        <div class="stack-grid">
+          <div>
+            <h3>Languages &amp; Runtimes</h3>
+            <ul>
+              <li>Go (Golang)</li>
+              <li>Node.js / TypeScript</li>
+              <li>SQL</li>
+              <li>Rust</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Data &amp; Messaging</h3>
+            <ul>
+              <li>PostgreSQL</li>
+              <li>MySQL</li>
+              <li>MongoDB</li>
+              <li>Redis</li>
+              <li>Kafka / RabbitMQ</li>
+              <li>Solace</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Architecture &amp; Resilience</h3>
+            <ul>
+              <li>Distributed Systems</li>
+              <li>Idempotency</li>
+              <li>Caching</li>
+              <li>Rate Limiting</li>
+              <li>Microservices</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Infrastructure &amp; Observability</h3>
+            <ul>
+              <li>Docker</li>
+              <li>Kubernetes</li>
+              <li>CI/CD</li>
+              <li>Prometheus</li>
+              <li>OpenTelemetry</li>
+              <li>k6</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="footer">
+      <div class="shell">
+        <h2>Let’s talk systems.</h2>
+        <p>Get in touch about a backend role or an architecture decision your team is working through.</p>
+        <a class="read" href="https://www.linkedin.com/in/riyadlusholihin/">Contact Riyadlusholihin ↗</a>
+        <div class="footline">
+          <small>© 2026 Riyadlusholihin</small>
+          <nav aria-label="Footer">
+            <a href="#projects">Case studies</a>
+            <a href="#notes">Engineering notes</a>
+            <a href="resume.pdf">Resume</a>
+          </nav>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

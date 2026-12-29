@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="A cache hit is cheap. The hard part is controlling how many requests rebuild the same entry when it expires."
+    />
+    <meta property="og:title" content="Keeping a hot cache key from overwhelming the origin" />
+    <meta
+      property="og:description"
+      content="A cache hit is cheap. The hard part is controlling how many requests rebuild the same entry when it expires."
+    />
+    <link rel="icon" href="../1745229073261.jpg" type="image/jpeg" />
+    <title>Keeping a hot cache key from overwhelming the origin · Riyadlusholihin</title>
+    <link rel="stylesheet" href="../style.css" />
+    <script src="../theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="mast">
+      <div class="shell bar">
+        <a class="brand" href="../index.html">
+          <img src="../1745229073261.jpg" width="36" height="36" alt="" />
+          Riyadlusholihin
+        </a>
+        <nav aria-label="Primary">
+          <a href="../index.html#projects">Case studies</a>
+          <a href="../index.html#notes">Notes</a>
+          <a href="../index.html#stack">Stack</a>
+        </nav>
+        <button
+          type="button"
+          class="theme-button"
+          id="theme-toggle"
+          aria-label="Dark mode"
+          aria-pressed="false"
+          hidden
+        >
+          <span aria-hidden="true" class="sun">☀</span>
+          <span aria-hidden="true" class="moon">☾</span>
+        </button>
+      </div>
+    </header>
+    <main class="shell" id="main">
+      <article class="document">
+        <a class="back mono" href="../index.html#notes">← Engineering notes</a>
+        <header>
+          <p class="eyebrow">Reliability</p>
+          <h1>Keeping a hot cache key from overwhelming the origin</h1>
+          <p class="lead">
+            A cache hit is cheap. The hard part is controlling how many requests rebuild the same entry when
+            it expires.
+          </p>
+        </header>
+        <div class="prose">
+          <h2 id="follow-one-popular-offer">Follow one popular offer</h2>
+          <p>
+            With cache-aside, a request reads Redis first. On a miss, it fetches the offer from the origin,
+            stores it with an expiry, and returns it. A short TTL limits staleness, but every caller can
+            observe the same empty key during a promotion.
+          </p>
+          <h2 id="collapse-the-refill">Collapse the refill</h2>
+          <p>
+            Use singleflight inside a process so callers share one refill. Multiple replicas still produce one
+            origin read each. If that exceeds the dependency budget, acquire a short distributed lease,
+            recheck the cache, and let one holder refresh. Bound the wait for everyone else.
+          </p>
+          <p>
+            Give the lease a unique owner token and compare it before release so a slow worker cannot release
+            its successor’s lease. Treat expiry during a slow refresh as possible. Use a source version when
+            replacing an entry so an older result cannot overwrite a newer one.
+          </p>
+          <h2 id="choose-where-stale-data-is-acceptable">Choose where stale data is acceptable</h2>
+          <p>
+            Keep separate soft and hard expiries. After soft expiry, serve the previous offer description
+            while one worker refreshes it. After hard expiry, apply a bounded fallback or return a clear
+            unavailable response. Recheck price, eligibility, and inventory at purchase time. Add TTL jitter
+            across keys to spread the refresh load.
+          </p>
+          <h2 id="measure-a-cold-start">Measure a cold start</h2>
+          <p>
+            Warm-cache averages can hide the failure mode. Start with an empty cache, then expire the most
+            popular key under load. Track origin concurrency, coalesced waiters, p95 latency, and stale
+            responses. Watch the dependency during Redis failure too: a cache outage should trigger admission
+            control before the origin exhausts its connection pool.
+          </p>
+        </div>
+      </article>
+    </main>
+    <footer class="footer">
+      <div class="shell">
+        <h2>Let’s talk systems.</h2>
+        <p>Get in touch about a backend role or an architecture decision your team is working through.</p>
+        <a class="read" href="https://www.linkedin.com/in/riyadlusholihin/">Contact Riyadlusholihin ↗</a>
+        <div class="footline">
+          <small>© 2026 Riyadlusholihin</small>
+          <nav aria-label="Footer">
+            <a href="../index.html#projects">Case studies</a>
+            <a href="../index.html#notes">Engineering notes</a>
+            <a href="../resume.pdf">Resume</a>
+          </nav>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

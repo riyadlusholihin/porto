@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="When two endpoints need the same subscriber’s remaining data at the same time, Redis lets them share one call to the quota provider."
+    />
+    <meta property="og:title" content="Two APIs, one quota lookup" />
+    <meta
+      property="og:description"
+      content="When two endpoints need the same subscriber’s remaining data at the same time, Redis lets them share one call to the quota provider."
+    />
+    <link rel="icon" href="../1745229073261.jpg" type="image/jpeg" />
+    <title>Two APIs, one quota lookup · Riyadlusholihin</title>
+    <link rel="stylesheet" href="../style.css" />
+    <script src="../theme.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="mast">
+      <div class="shell bar">
+        <a class="brand" href="../index.html">
+          <img src="../1745229073261.jpg" width="36" height="36" alt="" />
+          Riyadlusholihin
+        </a>
+        <nav aria-label="Primary">
+          <a href="../index.html#projects">Case studies</a>
+          <a href="../index.html#notes">Notes</a>
+          <a href="../index.html#stack">Stack</a>
+        </nav>
+        <button
+          type="button"
+          class="theme-button"
+          id="theme-toggle"
+          aria-label="Dark mode"
+          aria-pressed="false"
+          hidden
+        >
+          <span aria-hidden="true" class="sun">☀</span>
+          <span aria-hidden="true" class="moon">☾</span>
+        </button>
+      </div>
+    </header>
+    <main class="shell" id="main">
+      <article class="document">
+        <a class="back mono" href="../index.html#notes">← Engineering notes</a>
+        <header>
+          <p class="eyebrow">Redis</p>
+          <h1>Two APIs, one quota lookup</h1>
+          <p class="lead">
+            When two endpoints need the same subscriber’s remaining data at the same time, Redis lets them
+            share one call to the quota provider.
+          </p>
+        </header>
+        <div class="prose">
+          <h2 id="how-a-single-screen-triggers-two-calls">How a single screen triggers two calls</h2>
+          <p>
+            Opening a mobile app can trigger both
+            <code>GET /dashboard</code>
+            and
+            <code>GET /usage</code>. The dashboard shows a progress bar. The usage screen shows the exact number of bytes left. Both
+            need the same quota snapshot for subscriber 42.
+          </p>
+          <p>
+            If both endpoints check an empty cache a few milliseconds apart, each can call the provider before
+            the other has written its result. Caching alone leaves that window open.
+          </p>
+          <h2 id="let-one-request-fetch-and-the-others-wait">Let one request fetch and the others wait</h2>
+          <p>
+            This pattern is called
+            <strong>request coalescing</strong>. Both endpoints authorize the caller, then use the same Redis keys for the same tenant,
+            subscription, and quota type. For example,
+            <code>quota:{acme:42:data}:value</code>
+            holds the snapshot and
+            <code>quota:{acme:42:data}:lock</code>
+            identifies the request refreshing it. Subscriber 43 can proceed independently.
+          </p>
+          <figure class="architecture">
+            <figcaption>Two simultaneous cache misses for subscriber 42</figcaption>
+            <div
+              class="diagram-scroll"
+              tabindex="0"
+              role="region"
+              aria-label="Two simultaneous cache misses for subscriber 42"
+            >
+              <img
+                src="../diagrams/coalescing-quota-requests-with-redis-1.svg"
+                alt="Two simultaneous cache misses for subscriber 42"
+              />
+            </div>
+            <p>
+              In this example the dashboard acquires the lock first. The usage endpoint waits until the shared
+              snapshot is available. Either endpoint can win the lock.
+            </p>
+            <details>
+              <summary>Mermaid source</summary>
+              <pre>
+flowchart TD
+Dashboard[Dashboard API] --&gt; Winner[Acquire quota lock for ID 42]
+Usage[Usage API] --&gt; Wait[Lock busy for ID 42]
+Winner --&gt; Check[Confirm cache is still empty]
+Check --&gt; Provider[Fetch quota from provider]
+Provider --&gt; Save[Save snapshot in Redis and release lock]
+Save --&gt; Return[Return dashboard response]
+Wait --&gt; Pause[Wait briefly within deadline]
+Pause --&gt; Read[Read snapshot from Redis]
+Save --&gt; Read
+Read --&gt; Result[Return usage response]</pre>
+            </details>
+          </figure>
+          <h2 id="close-the-race-between-reading-and-locking">Close the race between reading and locking</h2>
+          <ol>
+            <li>
+              <strong>Read the snapshot.</strong>
+              Return a fresh cache hit immediately. On a miss, try
+              <code>SET lockKey ownerToken NX PX 800</code>
+              with a unique token for this attempt. The 800 ms lease is an example.
+            </li>
+            <li>
+              <strong>If the lock is yours, check the cache again.</strong>
+              Another request may have finished between your first read and the lock acquisition. If the value
+              is present, release your lock and use it. Otherwise, make one provider call with a shorter
+              timeout, leaving time to publish the result.
+            </li>
+            <li>
+              <strong>Publish before waking readers.</strong>
+              In one Redis Lua script, verify that the lock still contains your token, write the validated
+              snapshot with a short expiry, then delete the lock. If ownership changed, discard the late
+              result and read the current snapshot. The matching braces in both keys keep them in the same
+              Redis Cluster slot.
+            </li>
+            <li>
+              <strong>If the lock is busy, wait within the request deadline.</strong>
+              Pause for a short randomized interval, then read the cache again. Increase the interval up to a
+              small cap. If the lock disappears and the cache is empty, compete for the lock again. Stop when
+              the caller disconnects or its deadline expires.
+            </li>
+          </ol>
+          <p>
+            Waiting callers can all read the same result as soon as it appears. They have no reason to take
+            turns calling the provider.
+          </p>
+          <h2 id="keep-a-slow-provider-from-multiplying-work">Keep a slow provider from multiplying work</h2>
+          <p>
+            If the provider fails, use a brief, shared retry cooldown for that key so waiting requests do not
+            immediately repeat the failure. Return an explicit unavailable status when fresh data is required.
+            Zero is a valid balance, so it would mislead the customer during an outage.
+          </p>
+          <p>
+            Limit the number of waiters and combine identical requests within each application instance to
+            reduce Redis polling. Choose the snapshot lifetime based on how stale the display may be.
+            Invalidate it after a confirmed top-up.
+          </p>
+          <h2 id="check-the-savings">Check the savings</h2>
+          <p>
+            Start with an empty cache and issue both requests for the same subscription while the provider is
+            still responding. In the successful case, two lookups become one external call, a
+            <strong>50% reduction for that pair</strong>. Repeat with different subscriber IDs to verify isolation.
+          </p>
+          <p>
+            Track provider calls, time spent waiting, and deadline failures together. A crashed worker or an
+            expired lease can still cause another lookup, so measure actual savings under load.
+          </p>
+        </div>
+      </article>
+    </main>
+    <footer class="footer">
+      <div class="shell">
+        <h2>Let’s talk systems.</h2>
+        <p>Get in touch about a backend role or an architecture decision your team is working through.</p>
+        <a class="read" href="https://www.linkedin.com/in/riyadlusholihin/">Contact Riyadlusholihin ↗</a>
+        <div class="footline">
+          <small>© 2026 Riyadlusholihin</small>
+          <nav aria-label="Footer">
+            <a href="../index.html#projects">Case studies</a>
+            <a href="../index.html#notes">Engineering notes</a>
+            <a href="../resume.pdf">Resume</a>
+          </nav>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

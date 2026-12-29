@@ -1,0 +1,51 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 1598 >>
+stream
+0.08 0.17 0.16 rg
+BT /F1 30 Tf 42 746 Td (Riyadlusholihin) Tj ET
+BT /F1 16 Tf 42 715 Td (Backend Software Engineer) Tj ET
+BT /F1 11 Tf 42 691 Td (Jakarta, Indonesia  |  linkedin.com/in/riyadlusholihin) Tj ET
+BT /F1 15 Tf 42 644 Td (Profile) Tj ET
+BT /F1 11 Tf 42 621 Td (Backend engineer building mobile APIs, messaging services and telecom integrations.) Tj ET
+BT /F1 11 Tf 42 603 Td (Contributed to AXISnet, a consumer platform with around 8 million monthly active users.) Tj ET
+BT /F1 15 Tf 42 556 Td (Experience) Tj ET
+BT /F1 12 Tf 42 529 Td (XLSmart | Software Engineer | From May 2022) Tj ET
+BT /F1 11 Tf 42 509 Td (Built Go services for AXISnet, handled Solace messages, and integrated partner APIs.) Tj ET
+BT /F1 12 Tf 42 471 Td (Paper.id | Backend Developer | October 2021 - May 2022) Tj ET
+BT /F1 11 Tf 42 451 Td (Developed and tested web and mobile APIs. Used RabbitMQ for asynchronous work.) Tj ET
+BT /F1 12 Tf 42 413 Td (Klik Digital Sinergi | Backend Developer | October 2020 - October 2021) Tj ET
+BT /F1 11 Tf 42 393 Td (Built AXISnet APIs for Android and iOS. Worked with MongoDB and Redis.) Tj ET
+BT /F1 12 Tf 42 355 Td (Frisidea Tech | Backend Developer | June 2020 - September 2020) Tj ET
+BT /F1 11 Tf 42 335 Td (Built and maintained APIs for mobile fundraising and contest apps.) Tj ET
+BT /F1 15 Tf 42 286 Td (Engineering skills) Tj ET
+BT /F1 11 Tf 42 262 Td (Go, Rust, REST, gRPC, PostgreSQL, MongoDB, Redis, Solace, RabbitMQ, DocumentDB.) Tj ET
+BT /F1 15 Tf 42 214 Td (Education) Tj ET
+BT /F1 11 Tf 42 190 Td (Universitas Budi Luhur | Information Systems | 2016 - 2020) Tj ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1960
+%%EOF
